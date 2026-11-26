@@ -304,7 +304,14 @@ header{background:var(--cream);border-bottom:1px solid var(--line);padding:12px 
     <div class="brand">Bharni Gems<small>Field Coverage · All India · Live</small></div>
     <div style="text-align:right">
       <div class="tally" id="tally"><span id="live"></span>connecting…</div>
-      <div id="logoutRow" style="display:none">Signed in as <b id="whoAmI"></b><a id="logoutBtn">Sign out</a></div>
+      <div id="logoutRow" style="display:none">Signed in as <b id="whoAmI"></b><a id="logoutBtn">Sign out</a> · <a id="chgPwToggle" style="cursor:pointer">Change password</a></div>
+      <div id="chgPwBox" style="display:none;margin-top:10px">
+        <input id="chgPwOld" type="password" placeholder="Current password" autocomplete="current-password">
+        <input id="chgPwNew" type="password" placeholder="New password (min 6 characters)" autocomplete="new-password" style="margin-top:6px">
+        <input id="chgPwNew2" type="password" placeholder="Repeat new password" autocomplete="new-password" style="margin-top:6px">
+        <button class="btn" id="chgPwSave" style="width:100%;margin-top:8px">Update password</button>
+        <div id="chgPwMsg" style="font-size:12px;margin-top:6px"></div>
+      </div>
     </div>
   </div>
   <div class="controls-row1">
@@ -429,7 +436,7 @@ header{background:var(--cream);border-bottom:1px solid var(--line);padding:12px 
     </div>
   </div>
 </div>
-<div id="stamp">BHARNI BUILD MAP-LIVE-v80.0</div>
+<div id="stamp">BHARNI BUILD MAP-LIVE-v81.0</div>
 
 <div class="sheet" id="addSheet">
   <h3>New retailer</h3>
@@ -968,6 +975,27 @@ function closeAllOverlays(){
   });
 }
 
+document.getElementById('chgPwToggle').onclick=()=>{ const b=document.getElementById('chgPwBox'); b.style.display=b.style.display==='none'?'':'none'; };
+document.getElementById('chgPwSave').onclick=()=>{
+  const msg=document.getElementById('chgPwMsg'); msg.style.color='var(--z1)';
+  const o=document.getElementById('chgPwOld').value, n=document.getElementById('chgPwNew').value, n2=document.getElementById('chgPwNew2').value;
+  const u=auth&&auth.currentUser;
+  if(!u){ msg.textContent='Please sign in first.'; return; }
+  if(!o||!n){ msg.textContent='Fill in all fields.'; return; }
+  if(n.length<6){ msg.textContent='New password must be at least 6 characters.'; return; }
+  if(n!==n2){ msg.textContent='The new passwords do not match.'; return; }
+  if(n===o){ msg.textContent='New password must be different.'; return; }
+  const btn=document.getElementById('chgPwSave'); btn.disabled=true; msg.style.color='var(--muted)'; msg.textContent='Updating…';
+  const cred=firebase.auth.EmailAuthProvider.credential(u.email,o);
+  u.reauthenticateWithCredential(cred).then(()=>u.updatePassword(n)).then(()=>{
+    msg.style.color='green'; msg.textContent='Password updated.';
+    ['chgPwOld','chgPwNew','chgPwNew2'].forEach(i=>document.getElementById(i).value='');
+    btn.disabled=false;
+  }).catch(e=>{
+    msg.style.color='var(--z1)'; btn.disabled=false;
+    msg.textContent=(e.code==='auth/wrong-password'||e.code==='auth/invalid-credential')?'Current password is incorrect.':e.code==='auth/weak-password'?'That password is too weak.':'Could not update — '+e.message;
+  });
+};
 document.getElementById('logoutBtn').onclick=()=>{ if(auth) auth.signOut(); location.reload(); };
 
 function usernameToEmail(u){
